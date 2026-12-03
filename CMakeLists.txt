@@ -1097,6 +1097,7 @@ set (PBRT_TEST_SOURCE
   src/pbrt/shapes_test.cpp
 
   src/pbrt/cpu/integrators_test.cpp
+  src/pbrt/wavefront/workitems_test.cpp
 
   src/pbrt/util/args_test.cpp
   src/pbrt/util/buffercache_test.cpp
