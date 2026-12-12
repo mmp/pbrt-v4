@@ -160,7 +160,7 @@ void WavefrontPathIntegrator::SampleMediumInteraction(int wavefrontDepth) {
 
             // There's no more work to do if there was a scattering event in
             // the medium.
-            if (scattered || !beta || !r_u || w.depth == maxDepth)
+            if (scattered || !beta || !r_u)
                 return;
 
             // Otherwise, enqueue bump and medium stuff...

@@ -465,12 +465,13 @@ class MediumSampleQueue : public WorkQueue<MediumSampleWorkItem> {
     using WorkQueue::Push;
 
     PBRT_CPU_GPU
-    int Push(Ray ray, Float tMax, SampledWavelengths lambda, SampledSpectrum beta,
-             SampledSpectrum r_u, SampledSpectrum r_l, int pixelIndex,
-             LightSampleContext prevIntrCtx, int specularBounce,
+    int Push(Ray ray, int depth, Float tMax, SampledWavelengths lambda,
+             SampledSpectrum beta, SampledSpectrum r_u, SampledSpectrum r_l,
+             int pixelIndex, LightSampleContext prevIntrCtx, int specularBounce,
              int anyNonSpecularBounces, Float etaScale) {
         int index = AllocateEntry();
         this->ray[index] = ray;
+        this->depth[index] = depth;
         this->tMax[index] = tMax;
         this->lambda[index] = lambda;
         this->beta[index] = beta;
@@ -486,7 +487,7 @@ class MediumSampleQueue : public WorkQueue<MediumSampleWorkItem> {
 
     PBRT_CPU_GPU
     int Push(RayWorkItem r, Float tMax) {
-        return Push(r.ray, tMax, r.lambda, r.beta, r.r_u, r.r_l, r.pixelIndex,
+        return Push(r.ray, r.depth, tMax, r.lambda, r.beta, r.r_u, r.r_l, r.pixelIndex,
                     r.prevIntrCtx, r.specularBounce, r.anyNonSpecularBounces, r.etaScale);
     }
 };
