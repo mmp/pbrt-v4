@@ -388,6 +388,12 @@ OptiXAggregate::BVH OptiXAggregate::buildBVHForTriangles(
             if (P.empty())
                 ErrorExit(&shape.loc, "Vertex positions \"P\" not provided "
                                       "for LoopSubdiv shape.");
+            for (int vi : vertexIndices)
+                if (vi < 0 || size_t(vi) >= P.size())
+                    ErrorExit(&shape.loc,
+                              "LoopSubdiv shape has out of-bounds vertex index %d (%d "
+                              "\"P\" values were given).",
+                              vi, (int)P.size());
 
             // don't actually use this for now...
             std::string scheme = shape.parameters.GetOneString("scheme", "loop");
