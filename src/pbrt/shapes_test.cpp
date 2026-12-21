@@ -7,7 +7,9 @@
 #include <pbrt/pbrt.h>
 
 #include <pbrt/interaction.h>
+#include <pbrt/paramdict.h>
 #include <pbrt/shapes.h>
+#include <pbrt/util/colorspace.h>
 #include <pbrt/util/lowdiscrepancy.h>
 #include <pbrt/util/memory.h>
 #include <pbrt/util/parallel.h>
@@ -446,6 +448,25 @@ TEST(Triangle, BadCases) {
             Vector3f(-32.1072998, -183.355865, -144.607635), 0.9999);
 
     EXPECT_FALSE(tris[0].Intersect(ray).has_value());
+}
+
+TEST(LoopSubdiv, OutOfBoundsVertexIndex) {
+    Transform identity;
+    FileLoc loc;
+    ParsedParameter indices(loc), P(loc);
+    indices.type = "integer";
+    indices.name = "indices";
+    for (int i : {0, 1, 2, 0, 2, 172})
+        indices.AddInt(i);
+    P.type = "point3";
+    P.name = "P";
+    for (Float v : {0.f, 1.f, 0.f, -1.f, -.5f, -.5f, 1.f, -.5f, -.5f})
+        P.AddFloat(v);
+    ParameterDictionary dict({&indices, &P}, RGBColorSpace::sRGB);
+
+    EXPECT_DEATH(Shape::Create("loopsubdiv", &identity, &identity, false, dict, {},
+                               &loc, Allocator()),
+                 "out of-bounds vertex index 172");
 }
 
 TEST(BilinearPatch, Offset) {
