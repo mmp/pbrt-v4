@@ -54,7 +54,7 @@ Major changes include:
   * Scattering from layered materials is accurately simulated using Monte
     Carlo random walks (after [Guo et al. 2018](https://shuangz.com/projects/layered-sa18/).)
 * A variety of light sampling improvements have been implemented.
-  * "Many-light" sampling is available via light BVHs ([Conty and Kulla 2018](http://aconty.com/pdf/many-lights-hpg2018.pdf)).
+  * "Many-light" sampling is available via light BVHs (Conty and Kulla 2018).
   * Solid angle sampling is used for triangle
     ([Arvo1995](https://dl.acm.org/doi/10.1145/218380.218500)) and
     quadrilateral ([Ureña et al. 2013](https://www.arnoldrenderer.com/research/egsr2013_spherical_rectangle.pdf))
