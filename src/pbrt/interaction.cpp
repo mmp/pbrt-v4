@@ -143,8 +143,8 @@ PBRT_CPU_GPU RayDifferential SurfaceInteraction::SpawnRay(const RayDifferential 
             Float dmudx = dwoDotn_dx * (1 / eta + 1 / Sqr(eta) * Dot(wo, n) / Dot(wi, n));
             Float dmudy = dwoDotn_dy * (1 / eta + 1 / Sqr(eta) * Dot(wo, n) / Dot(wi, n));
 
-            rd.rxDirection = wi - eta * dwodx + Vector3f(mu * dndx + dmudx * n);
-            rd.ryDirection = wi - eta * dwody + Vector3f(mu * dndy + dmudy * n);
+            rd.rxDirection = wi - dwodx / eta + Vector3f(mu * dndx + dmudx * n);
+            rd.ryDirection = wi - dwody / eta + Vector3f(mu * dndy + dmudy * n);
         }
     }
     // Squash potentially troublesome differentials
