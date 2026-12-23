@@ -1090,6 +1090,7 @@ set (PBRT_TEST_SOURCE
   src/pbrt/bsdfs_test.cpp
   src/pbrt/film_test.cpp
   src/pbrt/filters_test.cpp
+  src/pbrt/interaction_test.cpp
   src/pbrt/lights_test.cpp
   src/pbrt/lightsamplers_test.cpp
   src/pbrt/media_test.cpp
