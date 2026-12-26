@@ -583,9 +583,11 @@ class FloatImageTexture : public ImageTextureBase {
 #else
         TexCoord2D c = mapping.Map(ctx);
         // Texture coordinates are (0,0) in the lower left corner, but
-        // image coordinates are (0,0) in the upper left.
+        // image coordinates are (0,0) in the upper left. Reflect the
+        // filter footprint along with the lookup point.
         c.st[1] = 1 - c.st[1];
-        Float v = scale * mipmap->Filter<Float>(c.st, {c.dsdx, c.dtdx}, {c.dsdy, c.dtdy});
+        Float v =
+            scale * mipmap->Filter<Float>(c.st, {c.dsdx, -c.dtdx}, {c.dsdy, -c.dtdy});
         return invert ? std::max<Float>(0, 1 - v) : v;
 #endif
     }

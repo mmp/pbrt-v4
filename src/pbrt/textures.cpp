@@ -362,12 +362,12 @@ SampledSpectrum SpectrumImageTexture::Evaluate(TextureEvalContext ctx,
     assert(!"Should not be called in GPU code");
     return SampledSpectrum(0);
 #else
-    // Apply texture mapping and flip $t$ coordinate for image texture lookup
+    // Flip the $t$ coordinate and its derivatives for image texture lookup
     TexCoord2D c = mapping.Map(ctx);
     c.st[1] = 1 - c.st[1];
 
     // Lookup filtered RGB value in _MIPMap_
-    RGB rgb = scale * mipmap->Filter<RGB>(c.st, {c.dsdx, c.dtdx}, {c.dsdy, c.dtdy});
+    RGB rgb = scale * mipmap->Filter<RGB>(c.st, {c.dsdx, -c.dtdx}, {c.dsdy, -c.dtdy});
     rgb = ClampZero(invert ? (RGB(1, 1, 1) - rgb) : rgb);
 
     // Return _SampledSpectrum_ for RGB image texture value
