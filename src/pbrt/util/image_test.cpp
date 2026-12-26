@@ -6,6 +6,7 @@
 
 #include <pbrt/pbrt.h>
 
+#include <pbrt/textures.h>
 #include <pbrt/util/color.h>
 #include <pbrt/util/colorspace.h>
 #include <pbrt/util/file.h>
@@ -604,6 +605,46 @@ TEST(Image, QoiRgbaIO) {
         }
 
     EXPECT_TRUE(RemoveFile("test-rgba.qoi"));
+}
+
+TEST(ImageTexture, EWAFootprint) {
+    // A diagonal in image space slopes downwards in texture space.
+    Image image(PixelFormat::Float, {64, 64}, {"Y"});
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x)
+            image.SetChannel({x, y}, 0, x == y ? 1 : 0);
+    const char *name = "ewa.exr";
+    ASSERT_TRUE(image.Write(name));
+    UVMapping uv;
+    MIPMapFilterOptions options;
+    options.filter = FilterFunction::EWA;
+    FloatImageTexture scalar(&uv, name, options, WrapMode::Clamp, 1, false,
+                             ColorEncoding::Linear, Allocator());
+    SpectrumImageTexture spectrum(&uv, name, options, WrapMode::Clamp, 1, false,
+                                  ColorEncoding::Linear, SpectrumType::Albedo,
+                                  Allocator());
+    EXPECT_TRUE(RemoveFile(name));
+
+    TextureEvalContext ctx;
+    ctx.uv = Point2f(32.5f / 64, 1 - 32.5f / 64);
+    SampledWavelengths lambda = SampledWavelengths::SampleUniform(0.5);
+    for (bool swapAxes : {false, true}) {
+        ctx.dudx = ctx.dvdx = 3.f / 64;
+        ctx.dudy = -.5f / 64;
+        ctx.dvdy = .5f / 64;
+        if (swapAxes) {
+            std::swap(ctx.dudx, ctx.dudy);
+            std::swap(ctx.dvdx, ctx.dvdy);
+        }
+        // A footprint along the stripe should include more of it than one across it.
+        Float across = scalar.Evaluate(ctx);
+        SampledSpectrum acrossSpectrum = spectrum.Evaluate(ctx, lambda);
+        ctx.dvdx = -ctx.dvdx;
+        ctx.dvdy = -ctx.dvdy;
+        EXPECT_GT(scalar.Evaluate(ctx), across);
+        EXPECT_GT(spectrum.Evaluate(ctx, lambda).Average(), acrossSpectrum.Average());
+    }
+    ImageTextureBase::ClearCache();
 }
 
 TEST(Image, SampleSimple) {
