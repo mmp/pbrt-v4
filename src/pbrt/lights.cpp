@@ -1621,25 +1621,31 @@ Light Light::Create(const std::string &name, const ParameterDictionary &paramete
             if (E_v > 0) {
                 // Upper hemisphere illuminance calculation for converting map to physical
                 // units
-                float illuminance = 0;
+                double illuminance = 0;
                 const Image &image = imageAndMetadata.image;
-                RGB lum = imageAndMetadata.metadata.GetColorSpace()->LuminanceVector();
-                for (int y = 0; y < image.Resolution().y; ++y) {
-                    float v = (float(y) + 0.5f) / float(image.Resolution().y);
-                    for (int x = 0; x < image.Resolution().x; ++x) {
-                        Float u = (x + 0.5f) / image.Resolution().x;
-                        Vector3f w = EqualAreaSquareToSphere(Point2f(u, v));
+                RGB lum = colorSpace->LuminanceVector();
+                // Resolve the cosine term even for small maps. For example, all
+                // four texel centers of a 2x2 map lie on the horizon.
+                Point2i res = image.Resolution();
+                while (res.x > 0 && res.x < 128)
+                    res *= 2;
+                for (int y = 0; y < res.y; ++y) {
+                    for (int x = 0; x < res.x; ++x) {
+                        Point2f uv((x + .5f) / res.x, (y + .5f) / res.y);
+                        Vector3f w = EqualAreaSquareToSphere(uv);
                         // We could be more clever and see if we're in the inner rotated
                         // square, but not a big deal...
                         if (w.z <= 0)
                             continue;
 
-                        ImageChannelValues values = image.GetChannels({x, y});
+                        ImageChannelValues values = image.LookupNearest(uv, channelDesc);
                         for (int c = 0; c < 3; ++c)
                             illuminance += values[c] * lum[c] * CosTheta(w);
                     }
                 }
-                illuminance *= 2 * Pi / (image.Resolution().x * image.Resolution().y);
+                // Each sample covers an equal area of the full sphere, even
+                // though only the upper hemisphere contributes to illuminance.
+                illuminance *= 4 * Pi / (double(res.x) * res.y);
 
                 // scaling factor is just the ratio of the target
                 // illuminance and the illuminance of the map multiplied by

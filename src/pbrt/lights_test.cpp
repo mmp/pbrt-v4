@@ -6,9 +6,12 @@
 
 #include <pbrt/pbrt.h>
 
+#include <pbrt/cameras.h>
 #include <pbrt/lights.h>
+#include <pbrt/paramdict.h>
 #include <pbrt/util/color.h>
 #include <pbrt/util/colorspace.h>
+#include <pbrt/util/file.h>
 #include <pbrt/util/image.h>
 #include <pbrt/util/lowdiscrepancy.h>
 #include <pbrt/util/sampling.h>
@@ -169,6 +172,43 @@ TEST(ProjectionLight, Sampling) {
                               Allocator());
 
         testPhiVsSampled(Light(&light), lambda);
+    }
+}
+
+TEST(ImageInfiniteLight, Illuminance) {
+    // A constant white map should match a uniform light at the same illuminance.
+    const char *name = "illuminance.exr";
+    FileLoc loc;
+    ParsedParameter illuminance(loc), filename(loc);
+    illuminance.type = "float";
+    illuminance.name = "illuminance";
+    illuminance.AddFloat(1);
+    filename.type = "string";
+    filename.name = "filename";
+    filename.AddString(name);
+    Allocator alloc;
+    auto makeLight = [&](ParsedParameterVector params) {
+        return Light::Create("infinite", ParameterDictionary(params, RGBColorSpace::sRGB),
+                             Transform(), CameraTransform(), Medium(), &loc, alloc);
+    };
+    Light uniform = makeLight({&illuminance});
+    Ray ray(Point3f(0, 0, 0), Vector3f(0, 0, 1));
+    SampledWavelengths lambda = SampledWavelengths::SampleUniform(0.5);
+    SampledSpectrum expected = uniform.Le(ray, lambda);
+    alloc.delete_object(uniform.Cast<UniformInfiniteLight>());
+
+    for (int res : {1, 2, 128}) {
+        Image image(PixelFormat::Float, {res, res}, {"R", "G", "B"});
+        for (Point2i p : Bounds2i(Point2i(0, 0), image.Resolution()))
+            image.SetChannels(p, {1, 1, 1});
+        ASSERT_TRUE(image.Write(name));
+        Light mapped = makeLight({&illuminance, &filename});
+        EXPECT_TRUE(RemoveFile(name));
+
+        SampledSpectrum L = mapped.Le(ray, lambda);
+        for (int i = 0; i < NSpectrumSamples; ++i)
+            EXPECT_NEAR(L[i] / expected[i], 1, 1e-3) << "resolution: " << res;
+        alloc.delete_object(mapped.Cast<ImageInfiniteLight>());
     }
 }
 
