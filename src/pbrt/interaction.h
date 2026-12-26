@@ -163,7 +163,14 @@ class SurfaceInteraction : public Interaction {
     PBRT_CPU_GPU
     SurfaceInteraction(Point3fi pi, Point2f uv, Vector3f wo, Vector3f dpdu, Vector3f dpdv,
                        Normal3f dndu, Normal3f dndv, Float time, bool flipNormal)
-        : Interaction(pi, Normal3f(Normalize(Cross(dpdu, dpdv))), uv, wo, time),
+        : SurfaceInteraction(pi, Normal3f(Normalize(Cross(dpdu, dpdv))), uv, wo, dpdu,
+                             dpdv, dndu, dndv, time, flipNormal) {}
+
+    PBRT_CPU_GPU
+    SurfaceInteraction(Point3fi pi, Normal3f normal, Point2f uv, Vector3f wo,
+                       Vector3f dpdu, Vector3f dpdv, Normal3f dndu, Normal3f dndv,
+                       Float time, bool flipNormal)
+        : Interaction(pi, normal, uv, wo, time),
           dpdu(dpdu),
           dpdv(dpdv),
           dndu(dndu),
