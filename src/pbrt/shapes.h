@@ -247,27 +247,13 @@ class Sphere {
         Float zRadius = std::sqrt(Sqr(pHit.x) + Sqr(pHit.y));
         Float cosPhi = pHit.x / zRadius, sinPhi = pHit.y / zRadius;
         Vector3f dpdu(-phiMax * pHit.y, phiMax * pHit.x, 0);
-        Float sinTheta = SafeSqrt(1 - Sqr(cosTheta));
         Vector3f dpdv = (thetaZMax - thetaZMin) *
-                        Vector3f(pHit.z * cosPhi, pHit.z * sinPhi, -radius * sinTheta);
+                        Vector3f(pHit.z * cosPhi, pHit.z * sinPhi, -zRadius);
 
-        // Compute sphere $\dndu$ and $\dndv$
-        Vector3f d2Pduu = -phiMax * phiMax * Vector3f(pHit.x, pHit.y, 0);
-        Vector3f d2Pduv =
-            (thetaZMax - thetaZMin) * pHit.z * phiMax * Vector3f(-sinPhi, cosPhi, 0.);
-        Vector3f d2Pdvv = -Sqr(thetaZMax - thetaZMin) * Vector3f(pHit.x, pHit.y, pHit.z);
-        // Compute coefficients for fundamental forms
-        Float E = Dot(dpdu, dpdu), F = Dot(dpdu, dpdv), G = Dot(dpdv, dpdv);
-        Vector3f n = Normalize(Cross(dpdu, dpdv));
-        Float e = Dot(n, d2Pduu), f = Dot(n, d2Pduv), g = Dot(n, d2Pdvv);
-
-        // Compute $\dndu$ and $\dndv$ from fundamental form coefficients
-        Float EGF2 = DifferenceOfProducts(E, G, F, F);
-        Float invEGF2 = (EGF2 == 0) ? Float(0) : 1 / EGF2;
-        Normal3f dndu =
-            Normal3f((f * F - e * G) * invEGF2 * dpdu + (e * F - f * E) * invEGF2 * dpdv);
-        Normal3f dndv =
-            Normal3f((g * F - f * G) * invEGF2 * dpdu + (f * F - g * E) * invEGF2 * dpdv);
+        // On a sphere n = p / radius. The squared length of the tangent cross
+        // product scales as radius^4 and can overflow or underflow.
+        Normal3f n(Vector3f(pHit) / radius);
+        Normal3f dndu(dpdu / radius), dndv(dpdv / radius);
 
         // Compute error bounds for sphere intersection
         Vector3f pError = gamma(5) * Abs((Vector3f)pHit);
@@ -275,7 +261,7 @@ class Sphere {
         // Return _SurfaceInteraction_ for quadric intersection
         bool flipNormal = reverseOrientation ^ transformSwapsHandedness;
         Vector3f woObject = (*objectFromRender)(wo);
-        return (*renderFromObject)(SurfaceInteraction(Point3fi(pHit, pError),
+        return (*renderFromObject)(SurfaceInteraction(Point3fi(pHit, pError), n,
                                                       Point2f(u, v), woObject, dpdu, dpdv,
                                                       dndu, dndv, time, flipNormal));
     }

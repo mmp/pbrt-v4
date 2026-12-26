@@ -336,6 +336,24 @@ static Transform randomTransform(RNG &rng) {
 
 const int nReintersect = 1000;
 
+TEST(FullSphere, NormalAtDifferentScales) {
+    Transform identity;
+    for (Float radius : {1e-12f, 1.f, 1e9f}) {
+        Sphere sphere(&identity, &identity, false, radius, -radius, radius, 360);
+        // Check the equator and a point near the north pole on the u = 0 meridian.
+        for (Vector3f d : {Vector3f(1, 0, 0), Normalize(Vector3f(1e-4f, 0, 1))}) {
+            auto hit = sphere.Intersect(Ray(Point3f(0, 0, 0), d));
+            ASSERT_TRUE(hit.has_value());
+            const SurfaceInteraction &si = hit->intr;
+            EXPECT_LT(Length(Vector3f(si.n) - d), 1e-5) << radius;
+            EXPECT_LT(Length(Vector3f(si.shading.n) - d), 1e-5) << radius;
+            Normal3f du(0, 2 * Pi * d.x, 0), dv(-Pi * d.z, 0, Pi * d.x);
+            EXPECT_LT(Length(si.dndu - du), 1e-5) << radius;
+            EXPECT_LT(Length(si.dndv - dv), 1e-5) << radius;
+        }
+    }
+}
+
 TEST(FullSphere, Reintersect) {
     ParallelFor(0, nReintersect, [](int64_t i) {
         RNG rng(i);
