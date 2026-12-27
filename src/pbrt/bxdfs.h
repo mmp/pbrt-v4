@@ -176,8 +176,8 @@ class DielectricBxDF {
     BxDFFlags Flags() const {
         BxDFFlags flags = (eta == 1) ? BxDFFlags::Transmission
                                      : (BxDFFlags::Reflection | BxDFFlags::Transmission);
-        return flags |
-               (mfDistrib.EffectivelySmooth() ? BxDFFlags::Specular : BxDFFlags::Glossy);
+        return flags | ((eta == 1 || mfDistrib.EffectivelySmooth()) ? BxDFFlags::Specular
+                                                                    : BxDFFlags::Glossy);
     }
 
     PBRT_CPU_GPU

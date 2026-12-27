@@ -508,6 +508,38 @@ TEST(BSDFSampling, TRDielAnisoInv) {
 #endif
 
 ///////////////////////////////////////////////////////////////////////////
+// Index-Matched Dielectric Tests
+
+// The roughness of a dielectric interface has no effect if eta is 1.
+TEST(DielectricBxDF, EtaOneIsSpecular) {
+    for (Float alpha : {0.f, 0.3f, 1.f}) {
+        DielectricBxDF bxdf(1, TrowbridgeReitzDistribution(alpha, alpha));
+        EXPECT_EQ(BxDFFlags::SpecularTransmission, bxdf.Flags()) << "alpha " << alpha;
+    }
+}
+
+TEST(CoatedDiffuseBxDF, EtaOneIgnoresRoughness) {
+    auto makeBxDF = [](Float alpha) {
+        return CoatedDiffuseBxDF(
+            DielectricBxDF(1, TrowbridgeReitzDistribution(alpha, alpha)),
+            DiffuseBxDF(SampledSpectrum(0.5f)), 0.01f, SampledSpectrum(0.f), 0.f, 10, 1);
+    };
+    CoatedDiffuseBxDF smooth = makeBxDF(0), rough = makeBxDF(0.3f);
+
+    RNG rng;
+    for (int i = 0; i < 100; ++i) {
+        Vector3f wo = SampleUniformHemisphere({rng.Uniform<Float>(), rng.Uniform<Float>()});
+        Vector3f wi = SampleUniformHemisphere({rng.Uniform<Float>(), rng.Uniform<Float>()});
+        EXPECT_FLOAT_EQ(smooth.f(wo, wi, TransportMode::Radiance)[0],
+                        rough.f(wo, wi, TransportMode::Radiance)[0])
+            << "wo " << wo << ", wi " << wi;
+        EXPECT_FLOAT_EQ(smooth.PDF(wo, wi, TransportMode::Radiance),
+                        rough.PDF(wo, wi, TransportMode::Radiance))
+            << "wo " << wo << ", wi " << wi;
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////
 // Energy Conservation Tests
 
 static void TestEnergyConservation(
