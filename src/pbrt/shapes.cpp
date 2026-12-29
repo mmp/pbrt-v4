@@ -697,6 +697,15 @@ bool Curve::RecursiveIntersect(const Ray &ray, Float tMax, pstd::span<const Poin
             // Compute $\dpdu$ and $\dpdv$ for curve intersection
             Vector3f dpdu, dpdv;
             EvaluateCubicBezier(pstd::MakeConstSpan(common->cpObj), u, &dpdu);
+            if (LengthSquared(dpdu) == 0) {
+                // The curve has a cusp at _u_ and its first and last control
+                // points coincide, so that both the derivative and the
+                // chord-based fallback in EvaluateCubicBezier() are zero. Use
+                // the chord of the curve segment that was found to be
+                // intersected for a tangent direction; it is non-zero since
+                // degenerate segments were rejected above.
+                dpdu = objectFromRay(cp[3] - cp[0]);
+            }
             CHECK_NE(Vector3f(0, 0, 0), dpdu);
             if (common->type == CurveType::Ribbon)
                 dpdv = Normalize(Cross(nHit, dpdu)) * hitWidth;
