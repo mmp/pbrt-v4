@@ -67,10 +67,16 @@ PBRT_CPU_GPU pstd::array<Float, 3> SampleSphericalTriangle(const pstd::array<Poi
     Float k2 = sinPhi - sinAlpha * Dot(a, b) /* cos c */;
     Float cosBp = (k2 + (DifferenceOfProducts(k2, cosPhi, k1, sinPhi)) * cosAlpha) /
                   ((SumOfProducts(k2, sinPhi, k1, cosPhi)) * sinAlpha);
-    // Happens if the triangle basically covers the entire hemisphere.
-    // We currently depend on calling code to detect this case, which
-    // is sort of ugly/unfortunate.
-    CHECK(!IsNaN(cosBp));
+    // Happens if the triangle basically covers the entire hemisphere: the
+    // spherical triangle degenerates so that both the numerator and the
+    // denominator of the expression above go to zero. We currently depend on
+    // calling code to detect this case via a zero PDF, which is sort of
+    // ugly/unfortunate.
+    if (IsNaN(cosBp)) {
+        if (pdf)
+            *pdf = 0;
+        return {};
+    }
     cosBp = Clamp(cosBp, -1, 1);
 
     // Sample $c'$ along the arc between $a$ and $c$
